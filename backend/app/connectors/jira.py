@@ -1,4 +1,5 @@
 import re
+from base64 import b64encode
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -140,12 +141,14 @@ class JiraConnector:
         self,
         *,
         site_url: str | None = None,
+        email: str | None = None,
         token: str | None = None,
         cloud_id: str | None = None,
         api_base_url: str | None = None,
         timeout_seconds: float = 20,
     ) -> None:
         self.site_url = (site_url or settings.jira_site_url or "").rstrip("/")
+        self.email = email or settings.jira_email
         self.token = token or settings.jira_api_token
         self.cloud_id = cloud_id or settings.jira_cloud_id
         self.api_base_url = api_base_url.rstrip("/") if api_base_url else None
@@ -156,11 +159,18 @@ class JiraConnector:
             raise ValueError("JIRA_API_TOKEN is required.")
 
     def _headers(self) -> dict[str, str]:
-        return {
+        headers = {
             "Accept": "application/json",
             "Content-Type": "application/json",
-            "Authorization": f"Bearer {self.token}",
         }
+        if self.email:
+            # Personal API token: Jira Cloud requires Basic auth (email:token).
+            credentials = b64encode(f"{self.email}:{self.token}".encode()).decode()
+            headers["Authorization"] = f"Basic {credentials}"
+        else:
+            # Scoped / service-account / OAuth token: Bearer auth.
+            headers["Authorization"] = f"Bearer {self.token}"
+        return headers
 
     async def _base_url(self, client: httpx.AsyncClient) -> str:
         if self.api_base_url:

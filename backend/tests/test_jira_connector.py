@@ -1,3 +1,4 @@
+from base64 import b64encode
 from datetime import UTC, datetime
 
 import pytest
@@ -84,7 +85,7 @@ async def test_list_issues_discovers_cloud_id_and_follows_token_pagination() -> 
             ),
         ]
     )
-    connector = JiraConnector(site_url="https://jira.test", token="scoped-token")
+    connector = JiraConnector(site_url="https://jira.test", email="test@example.com", token="test-token")
 
     result = await connector.list_issues(
         "ASK",
@@ -96,7 +97,8 @@ async def test_list_issues_discovers_cloud_id_and_follows_token_pagination() -> 
     assert result.issues[0].description == "Read Jira safely."
     assert result.issues[0].comments == ["Manav Goel: Looks good."]
     assert result.rate_limit_remaining == 997
-    assert route.calls[0].request.headers["authorization"] == "Bearer scoped-token"
+    expected_basic = "Basic " + b64encode(b"test@example.com:test-token").decode()
+    assert route.calls[0].request.headers["authorization"] == expected_basic
     first_body = route.calls[0].request.content.decode()
     second_body = route.calls[1].request.content.decode()
     assert "updated" in first_body
