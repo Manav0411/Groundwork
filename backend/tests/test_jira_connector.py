@@ -85,7 +85,9 @@ async def test_list_issues_discovers_cloud_id_and_follows_token_pagination() -> 
             ),
         ]
     )
-    connector = JiraConnector(site_url="https://jira.test", email="test@example.com", token="test-token")
+    connector = JiraConnector(
+        site_url="https://jira.test", email="test@example.com", token="test-token",
+    )
 
     result = await connector.list_issues(
         "ASK",
